@@ -893,8 +893,9 @@
   const flipEl = $('#page-flip');
   const flipText = $('.page-flip-text', flipEl);
   const flipBar = $('.page-flip-bar i', flipEl);
-  const WHEEL_THRESHOLD = 420; // "poussée" de molette nécessaire une fois au bord
-  const TOUCH_THRESHOLD = 110; // distance du doigt (px) sur écran tactile
+  const WHEEL_THRESHOLD = 650; // "poussée" de molette nécessaire une fois au bord (≈ 7 crans)
+  const WHEEL_STEP_MAX = 120;  // un cran ne compte jamais plus que ça
+  const TOUCH_THRESHOLD = 150; // distance du doigt (px) sur écran tactile
   let flipDir = 0;             // sens du dernier passage (pour l'animation)
   let pull = 0, pullDir = 0, pullTimer = 0;
   let cooldownUntil = 0, lastWheel = 0, edgeSince = 0, edgeArmed = false;
@@ -959,7 +960,7 @@
     }
     if (pullDir !== dir) { pull = 0; pullDir = dir; }
     const delta = Math.abs(e.deltaY) * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1);
-    pull += Math.min(delta, 140);
+    pull += Math.min(delta, WHEEL_STEP_MAX);
     showFlip(target, dir, pull / WHEEL_THRESHOLD);
     clearTimeout(pullTimer);
     if (pull >= WHEEL_THRESHOLD) doFlip(target, dir);
