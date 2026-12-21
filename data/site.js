@@ -136,7 +136,7 @@ window.SITE = {
     education: [
       {
         period: { fr: '2023 – 2027', en: '2023 – 2027' },
-        role: { fr: 'Développement de jeu vidéo — 4e année', en: 'Game Development — 4th year' },
+        role: { fr: 'Développement de jeu vidéo — 4e année · Bachelor jeux vidéo (2026)', en: 'Game Development — 4th year · Bachelor in video games (2026)' },
         org: 'École privée Studio Mercier, Béziers'
       },
       {
@@ -154,6 +154,10 @@ window.SITE = {
       {
         fr: 'PSC1 — Prévention et secours civiques de niveau 1',
         en: 'PSC1 — French first-aid certificate (level 1)'
+      },
+      {
+        fr: 'Permis B (véhicule personnel)',
+        en: 'Driving licence (own car)'
       }
     ]
   }
