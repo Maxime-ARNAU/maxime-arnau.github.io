@@ -90,7 +90,11 @@
 
 /* ---------- Bases ---------- */
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html {
+  -webkit-text-size-adjust: 100%;
+  /* Pas de rebond ni de "tirer pour actualiser" : le geste sert à changer de page */
+  overscroll-behavior-y: none;
+}
 body {
   margin: 0;
   background: var(--bg);
@@ -622,6 +626,35 @@ a.crumb:hover { background: var(--bg-muted); text-decoration: none; }
 .awards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .awards li { display: flex; align-items: flex-start; gap: 10px; }
 .awards .svg-icon { margin-top: 4px; color: var(--attention); }
+
+/* ---------- Passage de page au défilement ---------- */
+.page-flip {
+  position: fixed; left: 50%; bottom: 24px; z-index: 45;
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 10px 16px 14px; overflow: hidden;
+  border: 1px solid var(--border); border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-lg);
+  color: var(--fg-muted); font-size: 14px; white-space: nowrap;
+  pointer-events: none;
+  opacity: 0; transform: translate(-50%, 16px);
+  transition: opacity 0.2s, transform 0.25s ease;
+}
+.page-flip[data-dir="prev"] { top: calc(var(--topbar-h) + 16px); bottom: auto; transform: translate(-50%, -16px); }
+.page-flip.is-visible { opacity: 1; transform: translate(-50%, 0); }
+.page-flip strong { color: var(--fg); }
+.page-flip-arrow { color: var(--accent); }
+.page-flip-arrow .svg-icon { transform: rotate(90deg); }
+.page-flip[data-dir="prev"] .page-flip-arrow .svg-icon { transform: rotate(-90deg); }
+.page-flip-bar {
+  position: absolute; left: 16px; right: 16px; bottom: 6px;
+  height: 3px; border-radius: 3px; background: var(--border-muted); overflow: hidden;
+}
+.page-flip-bar i {
+  display: block; height: 100%; background: var(--accent-emphasis);
+  transform: scaleX(0); transform-origin: left; transition: transform 0.12s linear;
+}
 
 /* ---------- Agrandissement d'image ---------- */
 .lightbox {

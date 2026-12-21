@@ -26,6 +26,8 @@ window.I18N = {
     'search.open': 'Rechercher (/)',
     'search.close': 'Fermer la recherche',
     'search.empty': 'Aucun projet trouvé',
+    'flip.next': 'Continuer vers',
+    'flip.prev': 'Revenir à',
 
     'home.photoAlt': 'Photo de Maxime ARNAU',
     'home.quick': 'Accès rapide',
@@ -111,6 +113,8 @@ window.I18N = {
     'search.open': 'Search (/)',
     'search.close': 'Close search',
     'search.empty': 'No project found',
+    'flip.next': 'Continue to',
+    'flip.prev': 'Back to',
 
     'home.photoAlt': 'Photo of Maxime ARNAU',
     'home.quick': 'Quick access',

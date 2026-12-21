@@ -879,6 +879,127 @@
   });
 
   /* =========================================================
+     Passage de page au défilement
+     Arrivé tout en bas d'une page, continuer à descendre mène à la
+     page suivante (Accueil → Projets → CV) ; tout en haut, continuer
+     à monter ramène à la précédente. Rien au-delà de la première
+     et de la dernière page. Les pages d'un projet ne sont pas concernées.
+     ========================================================= */
+  const PAGE_ORDER = [
+    { key: 'home', hash: '#/', label: 'nav.home' },
+    { key: 'projects', hash: '#/projects', label: 'nav.projects' },
+    { key: 'cv', hash: '#/cv', label: 'nav.cv' }
+  ];
+  const flipEl = $('#page-flip');
+  const flipText = $('.page-flip-text', flipEl);
+  const flipBar = $('.page-flip-bar i', flipEl);
+  const WHEEL_THRESHOLD = 420; // "poussée" de molette nécessaire une fois au bord
+  const TOUCH_THRESHOLD = 110; // distance du doigt (px) sur écran tactile
+  let flipDir = 0;             // sens du dernier passage (pour l'animation)
+  let pull = 0, pullDir = 0, pullTimer = 0;
+  let cooldownUntil = 0, lastWheel = 0, edgeSince = 0, edgeArmed = false;
+
+  const atBottom = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+  const atTop = () => window.scrollY <= 1;
+
+  function flipTarget(dir) {
+    const { parts } = parseHash();
+    const key = parts[0] || 'home';
+    if (parts.length > 1) return null; // page d'un projet
+    const i = PAGE_ORDER.findIndex(p => p.key === key);
+    return i < 0 ? null : PAGE_ORDER[i + dir] || null;
+  }
+  // Pas de passage quand un menu, la recherche ou une image agrandie est ouvert
+  const flipBlocked = () =>
+    layout.classList.contains('nav-open') || $('#lightbox').open ||
+    topbar.classList.contains('search-open') || document.activeElement === searchInput;
+
+  function showFlip(target, dir, progress) {
+    const main = $('.main').getBoundingClientRect();
+    flipEl.style.left = `${main.left + main.width / 2}px`;
+    flipEl.dataset.dir = dir > 0 ? 'next' : 'prev';
+    flipText.innerHTML = `${esc(t(dir > 0 ? 'flip.next' : 'flip.prev'))} <strong>${esc(t(target.label))}</strong>`;
+    flipBar.style.transform = `scaleX(${Math.min(1, progress).toFixed(3)})`;
+    flipEl.classList.add('is-visible');
+  }
+  function resetPull() {
+    pull = 0; pullDir = 0;
+    flipEl.classList.remove('is-visible');
+  }
+  function doFlip(target, dir) {
+    resetPull();
+    cooldownUntil = Date.now() + 1000;
+    edgeArmed = false;
+    edgeSince = 0;
+    flipDir = dir;
+    location.hash = target.hash;
+  }
+
+  // Le bord est "armé" après une courte pause : l'élan d'un défilement
+  // rapide (pavé tactile, molette lancée) ne fait donc pas changer de page tout seul.
+  window.addEventListener('scroll', () => {
+    if (!atBottom() && !atTop()) { edgeArmed = false; edgeSince = 0; if (pull) resetPull(); }
+  }, { passive: true });
+
+  window.addEventListener('wheel', e => {
+    if (e.ctrlKey || flipBlocked() || (e.target.closest && e.target.closest('.search-results'))) return;
+    const now = Date.now();
+    const gap = now - lastWheel;
+    lastWheel = now;
+    const dir = Math.sign(e.deltaY);
+    if (!dir || now < cooldownUntil) return;
+    const target = flipTarget(dir);
+    const atEdge = dir > 0 ? atBottom() : atTop();
+    if (!target || !atEdge) { if (pull) resetPull(); return; }
+
+    if (!edgeSince) edgeSince = now;
+    if (!edgeArmed) {
+      if (gap > 160 || now - edgeSince > 700) edgeArmed = true;
+      else return;
+    }
+    if (pullDir !== dir) { pull = 0; pullDir = dir; }
+    const delta = Math.abs(e.deltaY) * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1);
+    pull += Math.min(delta, 140);
+    showFlip(target, dir, pull / WHEEL_THRESHOLD);
+    clearTimeout(pullTimer);
+    if (pull >= WHEEL_THRESHOLD) doFlip(target, dir);
+    else pullTimer = setTimeout(resetPull, 700); // on relâche : la jauge se vide
+  }, { passive: true });
+
+  // Écran tactile : on "tire" la page au-delà du bord
+  let touchStartY = 0, touchDir = 0, touchTarget = null;
+  window.addEventListener('touchstart', e => {
+    touchTarget = null;
+    if (e.touches.length !== 1 || flipBlocked() || Date.now() < cooldownUntil) return;
+    touchStartY = e.touches[0].clientY;
+    touchDir = 0;
+  }, { passive: true });
+  window.addEventListener('touchmove', e => {
+    if (e.touches.length !== 1 || flipBlocked() || Date.now() < cooldownUntil) return;
+    const dy = touchStartY - e.touches[0].clientY; // > 0 : le doigt monte, la page descend
+    const dir = Math.sign(dy);
+    if (!dir) return;
+    const atEdge = dir > 0 ? atBottom() : atTop();
+    const target = atEdge ? flipTarget(dir) : null;
+    if (!target) {
+      // pas encore au bord : on repart de la position actuelle du doigt
+      touchStartY = e.touches[0].clientY;
+      if (touchTarget) resetPull();
+      touchTarget = null;
+      return;
+    }
+    touchDir = dir;
+    touchTarget = target;
+    showFlip(target, dir, Math.abs(dy) / TOUCH_THRESHOLD);
+    pull = Math.abs(dy);
+  }, { passive: true });
+  window.addEventListener('touchend', () => {
+    if (touchTarget && pull >= TOUCH_THRESHOLD) doFlip(touchTarget, touchDir);
+    else if (touchTarget) resetPull();
+    touchTarget = null;
+  });
+
+  /* =========================================================
      Navigation (adresses du type #/projects/mon-projet)
      ========================================================= */
   function parseHash() {
@@ -909,31 +1030,39 @@
 
   let firstRoute = true;
   let routeToken = 0;
-  function showRoute() {
+  function showRoute(dir) {
     render();
     if (!firstRoute) {
-      window.scrollTo(0, 0);
+      // En remontant vers la page précédente, on arrive en bas de celle-ci
+      window.scrollTo(0, dir < 0 ? document.documentElement.scrollHeight : 0);
       view.focus({ preventScroll: true });
     }
     firstRoute = false;
   }
-  // Transition entre pages : fondu sortant rapide, puis fondu entrant
+  // Transition entre pages : fondu (et glissement vertical si on change
+  // de page en défilant), sortie rapide puis entrée
   function onRoute() {
     closeNav();
-    if (firstRoute || reducedMq.matches || typeof view.animate !== 'function') { showRoute(); return; }
+    resetPull();
+    const dir = flipDir;
+    flipDir = 0;
+    if (firstRoute || reducedMq.matches || typeof view.animate !== 'function') { showRoute(dir); return; }
     const token = ++routeToken;
     let done = false;
+    const shift = px => `translateY(${dir * px}px)`;
     const go = () => {
       if (done || token !== routeToken) return;
       done = true;
       view.getAnimations().forEach(a => a.cancel());
-      showRoute();
-      view.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+      showRoute(dir);
+      view.animate([{ opacity: 0, transform: shift(48) }, { opacity: 1, transform: 'none' }],
+        { duration: dir ? 420 : 220, easing: dir ? EASE : 'ease-out' });
     };
     view.getAnimations().forEach(a => a.cancel());
-    view.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 130, easing: 'ease-in', fill: 'forwards' })
+    view.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: shift(-32) }],
+      { duration: dir ? 180 : 130, easing: 'ease-in', fill: 'forwards' })
       .finished.then(go, go);
-    setTimeout(go, 200); // sécurité si l'animation est suspendue
+    setTimeout(go, 260); // sécurité si l'animation est suspendue
   }
 
   /* =========================================================
