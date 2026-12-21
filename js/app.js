@@ -19,6 +19,9 @@
   };
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const reducedMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const canHover = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const hasIO = 'IntersectionObserver' in window;
 
   /* ---------- Icônes ---------- */
   const ICONS = {
@@ -94,9 +97,17 @@
   function cardHTML(p) {
     const img = p.thumbnail || p.banner;
     const first = String(L(p.pitch) || '').split(/\n\s*\n/)[0];
+    // Aperçu animé (vidéo .mp4/.webm, GIF ou SVG animé), chargé seulement au premier survol
+    const preview = !p.preview ? '' : /\.(mp4|webm)(\?.*)?$/i.test(p.preview)
+      ? `<video class="card-preview" data-src="${esc(p.preview)}" muted loop playsinline preload="none" aria-hidden="true"></video>`
+      : `<img class="card-preview" data-src="${esc(p.preview)}" alt="" aria-hidden="true">`;
     return `
       <a class="card" href="#/projects/${encodeURIComponent(p.slug)}" data-slug="${esc(p.slug)}">
-        <div class="card-media">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ''}</div>
+        <div class="card-media">
+          ${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ''}
+          ${preview}
+          ${p.preview ? `<span class="preview-badge" aria-hidden="true">${icon('play')}</span>` : ''}
+        </div>
         <div class="card-body">
           <h3 class="card-title">${esc(L(p.title))}</h3>
           ${first ? `<p class="card-pitch">${esc(first)}</p>` : ''}
@@ -121,17 +132,24 @@
     const recent = PROJECTS.slice(0, 3);
     view.innerHTML = `
       <div class="container">
+        <div class="hero-zone">
+        <canvas class="hero-canvas" aria-hidden="true"></canvas>
         <section class="hero">
           <img class="hero-photo" src="${esc(p.photo)}" alt="${esc(t('home.photoAlt'))}">
           <div class="hero-text">
             ${p.status ? `<span class="status"><span class="status-dot"></span>${esc(L(p.status))}</span>` : ''}
             <h1>${esc(p.name)}</h1>
             <p class="hero-role">${esc(L(p.title))}</p>
-            <p class="hero-tagline">${esc(L(p.tagline))}</p>
+            <p class="hero-tagline" data-typing="${esc(L(p.tagline))}">
+              <span class="sr-only">${esc(L(p.tagline))}</span>
+              <span class="typing-ghost" aria-hidden="true">${esc(L(p.tagline))}</span>
+              <span class="typing-live" aria-hidden="true"><span class="typed"></span><span class="caret"></span></span>
+            </p>
             <p class="hero-intro">${esc(L(p.intro))}</p>
             <div class="tags">${(p.highlights || []).map(h => `<span class="tag">${esc(h)}</span>`).join('')}</div>
           </div>
         </section>
+        </div>
 
         <div class="section-head"><h2 class="section-title">${esc(t('home.quick'))}</h2></div>
         <div class="quick-grid">
@@ -206,12 +224,11 @@
     const gridEl = $('#grid', resultsEl);
     const emptyEl = $('#empty', resultsEl);
     const cards = $$('.card', gridEl);
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     // Animation "FLIP" : les cartes glissent vers leur nouvelle place,
     // celles qui disparaissent s'estompent, celles qui arrivent apparaissent.
     function applyVisibility(visible, animate) {
-      const canAnimate = animate && !reduceMotion.matches && typeof Element.prototype.animate === 'function';
+      const canAnimate = animate && !reducedMq.matches && typeof Element.prototype.animate === 'function';
       $$('.card-ghost', gridEl).forEach(g => g.remove()); // clics rapides : on nettoie
       const first = new Map();
       if (canAnimate) cards.forEach(c => { if (!c.hidden) first.set(c, c.getBoundingClientRect()); });
@@ -219,6 +236,8 @@
       const leaving = cards.filter(c => !c.hidden && !visible.has(c.dataset.slug));
       const entering = cards.filter(c => c.hidden && visible.has(c.dataset.slug));
       cards.forEach(c => { c.hidden = !visible.has(c.dataset.slug); });
+      // Une carte qui réapparaît ne doit pas attendre l'animation d'apparition au défilement
+      entering.forEach(c => { if (c.classList.contains('reveal-pending')) { c.classList.remove('reveal-pending'); if (revealObserver) revealObserver.unobserve(c); } });
       if (!canAnimate) return;
 
       const ease = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
@@ -493,6 +512,206 @@
   }
 
   /* =========================================================
+     Effets : aperçu animé, inclinaison 3D, apparitions,
+     fond interactif et accroche tapée. Tous sont désactivés
+     si le visiteur a demandé de réduire les animations.
+     ========================================================= */
+  const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+
+  // --- Apparition au défilement ---
+  const revealObserver = hasIO ? new IntersectionObserver((entries, obs) => {
+    entries.forEach(en => {
+      if (!en.isIntersecting) return;
+      const el = en.target;
+      obs.unobserve(el);
+      el.classList.remove('reveal-pending');
+      el.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 550, delay: Number(el.dataset.revealDelay || 0), easing: EASE, fill: 'backwards' });
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' }) : null;
+
+  const REVEAL_SEL = '.hero, .section-head, .quick-card, .card, .block, .page-head, .filters, .cv-head, .project-nav';
+  function setupReveal(root) {
+    if (!revealObserver || reducedMq.matches) return;
+    $$(REVEAL_SEL, root).forEach(el => {
+      if (el.hidden) return;
+      // Décalage en cascade entre éléments voisins (cartes d'une même grille…)
+      const index = el.parentElement ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0;
+      el.dataset.revealDelay = String(Math.min(index, 6) * 70);
+      el.classList.add('reveal-pending');
+      revealObserver.observe(el);
+    });
+  }
+
+  // --- Aperçu animé au survol + inclinaison 3D ---
+  const previewObserver = hasIO ? new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      const ctl = en.target._preview;
+      if (ctl) (en.isIntersecting ? ctl.start : ctl.stop)();
+    });
+  }, { threshold: 0.6 }) : null;
+
+  function setupCard(card) {
+    if (card.dataset.enhanced) return;
+    card.dataset.enhanced = '1';
+
+    const prev = $('.card-preview', card);
+    if (prev) {
+      const isVideo = prev.tagName === 'VIDEO';
+      const start = () => {
+        if (!prev.getAttribute('src')) prev.src = prev.dataset.src;
+        card.classList.add('is-previewing');
+        if (isVideo) prev.play().catch(() => {});
+      };
+      const stop = () => {
+        card.classList.remove('is-previewing');
+        if (isVideo) { prev.pause(); try { prev.currentTime = 0; } catch (e) { /* ignore */ } }
+      };
+      card._preview = { start, stop };
+      if (canHover.matches) {
+        card.addEventListener('mouseenter', start);
+        card.addEventListener('mouseleave', stop);
+        card.addEventListener('focus', start);
+        card.addEventListener('blur', stop);
+      } else if (previewObserver && !reducedMq.matches) {
+        // Écran tactile : l'aperçu se lance quand la carte est bien visible
+        previewObserver.observe(card);
+      }
+    }
+
+    if (canHover.matches && !reducedMq.matches) {
+      card.addEventListener('pointermove', e => {
+        const r = card.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width;
+        const y = (e.clientY - r.top) / r.height;
+        card.classList.add('is-tilting');
+        card.style.transform = `perspective(900px) rotateX(${((0.5 - y) * 7).toFixed(2)}deg) rotateY(${((x - 0.5) * 7).toFixed(2)}deg) translateY(-3px)`;
+        card.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`);
+        card.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
+      });
+      card.addEventListener('pointerleave', () => {
+        card.classList.remove('is-tilting');
+        card.style.transform = '';
+      });
+    }
+  }
+
+  // --- Accroche tapée lettre par lettre ---
+  function typeText(el) {
+    const full = el.dataset.typing || '';
+    const out = $('.typed', el);
+    if (!out) return;
+    const token = {};
+    el._typing = token;
+    if (reducedMq.matches) { out.textContent = full; el.classList.add('typing-done'); return; }
+    out.textContent = '';
+    let i = 0;
+    const step = () => {
+      if (!el.isConnected || el._typing !== token) return;
+      i += 1;
+      out.textContent = full.slice(0, i);
+      if (i < full.length) setTimeout(step, full[i - 1] === ' ' ? 50 : 22 + Math.random() * 34);
+      else el.classList.add('typing-done');
+    };
+    setTimeout(step, 500);
+  }
+
+  // --- Fond interactif de l'accueil : grille de points qui réagit au curseur ---
+  function startHeroField(canvas) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const SPACING = 24;
+    const RADIUS = 150;
+    const animated = !reducedMq.matches;
+    let w = 0, h = 0, dots = [], colors = { base: '#888', accent: '#4493f8' };
+    let lastColorRead = -1e9, raf = 0, visible = true;
+    const ptr = { x: -1e4, y: -1e4, tx: -1e4, ty: -1e4 };
+
+    const readColors = () => {
+      const cs = getComputedStyle(document.documentElement);
+      colors = {
+        base: cs.getPropertyValue('--fg-subtle').trim() || colors.base,
+        accent: cs.getPropertyValue('--accent').trim() || colors.accent
+      };
+    };
+    function resize() {
+      const r = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = r.width; h = r.height;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      dots = [];
+      for (let y = SPACING / 2; y < h; y += SPACING) for (let x = SPACING / 2; x < w; x += SPACING) dots.push(x, y);
+      if (!animated) draw(0);
+    }
+    function draw(t) {
+      if (t - lastColorRead > 500) { readColors(); lastColorRead = t; }
+      ptr.x += (ptr.tx - ptr.x) * 0.15;
+      ptr.y += (ptr.ty - ptr.y) * 0.15;
+      ctx.clearRect(0, 0, w, h);
+      for (let n = 0; n < dots.length; n += 2) {
+        const x = dots[n], y = dots[n + 1];
+        const dx = x - ptr.x, dy = y - ptr.y;
+        const d = Math.hypot(dx, dy) || 1;
+        let k = d < RADIUS ? 1 - d / RADIUS : 0;
+        k = k * k * (3 - 2 * k);
+        const wave = animated ? (Math.sin(x * 0.018 + t * 0.0011) + Math.sin(y * 0.022 - t * 0.0009)) * 0.25 + 0.5 : 0.5;
+        const push = k * 12;
+        ctx.globalAlpha = Math.min(1, 0.2 + wave * 0.18 + k * 0.65);
+        ctx.fillStyle = k > 0.05 ? colors.accent : colors.base;
+        ctx.beginPath();
+        ctx.arc(x + (dx / d) * push, y + (dy / d) * push, 0.9 + wave * 0.5 + k * 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    function frame(t) {
+      if (!canvas.isConnected) { cleanup(); return; }
+      if (!visible) { raf = 0; return; }
+      draw(t);
+      raf = requestAnimationFrame(frame);
+    }
+    function onMove(e) {
+      const r = canvas.getBoundingClientRect();
+      ptr.tx = e.clientX - r.left;
+      ptr.ty = e.clientY - r.top;
+      if (ptr.x < -1000) { ptr.x = ptr.tx; ptr.y = ptr.ty; }
+    }
+    function onLeave() { ptr.x = ptr.y = ptr.tx = ptr.ty = -1e4; }
+
+    const ro = 'ResizeObserver' in window ? new ResizeObserver(resize) : null;
+    const io = hasIO ? new IntersectionObserver(([en]) => {
+      visible = en.isIntersecting;
+      if (visible && animated && !raf) raf = requestAnimationFrame(frame);
+    }) : null;
+    function cleanup() {
+      if (ro) ro.disconnect();
+      if (io) io.disconnect();
+      window.removeEventListener('pointermove', onMove);
+      document.documentElement.removeEventListener('pointerleave', onLeave);
+      cancelAnimationFrame(raf);
+    }
+
+    resize();
+    if (ro) ro.observe(canvas);
+    if (!animated) return;
+    if (io) io.observe(canvas);
+    window.addEventListener('pointermove', onMove, { passive: true });
+    document.documentElement.addEventListener('pointerleave', onLeave);
+    raf = requestAnimationFrame(frame);
+  }
+
+  function enhance(root, { reveal = true } = {}) {
+    $$('.card', root).forEach(setupCard);
+    if (reveal) setupReveal(root);
+    const typing = $('[data-typing]', root);
+    if (typing) typeText(typing);
+    const canvas = $('.hero-canvas', root);
+    if (canvas) startHeroField(canvas);
+  }
+
+  /* =========================================================
      Navigation (adresses du type #/projects/mon-projet)
      ========================================================= */
   function parseHash() {
@@ -504,7 +723,7 @@
     return { parts, params };
   }
 
-  function render() {
+  function render({ reveal = true } = {}) {
     const { parts, params } = parseHash();
     const section = parts[0] || 'home';
     if (section === 'home') renderHome();
@@ -512,6 +731,7 @@
     else if (section === 'projects') renderProjects(params);
     else if (section === 'cv') renderCV();
     else renderNotFound();
+    enhance(view, { reveal });
 
     $$('.nav-link[data-route]').forEach(a => {
       if (a.dataset.route === section) a.setAttribute('aria-current', 'page');
@@ -520,14 +740,32 @@
   }
 
   let firstRoute = true;
-  function onRoute() {
+  let routeToken = 0;
+  function showRoute() {
     render();
-    closeNav();
     if (!firstRoute) {
       window.scrollTo(0, 0);
       view.focus({ preventScroll: true });
     }
     firstRoute = false;
+  }
+  // Transition entre pages : fondu sortant rapide, puis fondu entrant
+  function onRoute() {
+    closeNav();
+    if (firstRoute || reducedMq.matches || typeof view.animate !== 'function') { showRoute(); return; }
+    const token = ++routeToken;
+    let done = false;
+    const go = () => {
+      if (done || token !== routeToken) return;
+      done = true;
+      view.getAnimations().forEach(a => a.cancel());
+      showRoute();
+      view.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+    };
+    view.getAnimations().forEach(a => a.cancel());
+    view.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 130, easing: 'ease-in', fill: 'forwards' })
+      .finished.then(go, go);
+    setTimeout(go, 200); // sécurité si l'animation est suspendue
   }
 
   /* =========================================================
@@ -623,7 +861,7 @@
     lang = lang === 'fr' ? 'en' : 'fr';
     store.set('lang', lang);
     applyLang();
-    render();
+    render({ reveal: false });
   });
 
   /* =========================================================

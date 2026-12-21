@@ -21,6 +21,7 @@ Site statique (HTML / CSS / JavaScript, sans outil de compilation) hébergé sur
 1. Créez un dossier `assets/projects/mon-projet/` et mettez-y :
    - `thumb.jpg` : la vignette de la mosaïque (format 16:9, environ 800×450) ;
    - `banner.jpg` : l'image de fond de la bannière (large, environ 1920×800) ;
+   - `preview.mp4` (optionnel) : 3 à 5 secondes de gameplay sans son, jouées au survol de la carte ;
    - vos captures, GIF ou vidéos `.mp4`.
 2. Dans `data/projects.js`, copiez un bloc `{ ... },` et adaptez-le :
 
@@ -32,6 +33,7 @@ Site statique (HTML / CSS / JavaScript, sans outil de compilation) hébergé sur
   engine: 'Unreal Engine',                 // un nouveau moteur crée un nouveau filtre
   teamSize: 4,                             // 1 = Solo, 2-4, 5 et +
   thumbnail: 'assets/projects/mon-projet/thumb.jpg',
+  preview: 'assets/projects/mon-projet/preview.mp4', // optionnel
   banner: 'assets/projects/mon-projet/banner.jpg',
   pitch: { fr: 'Paragraphe 1.\n\nParagraphe 2.', en: '...' },
   role: { fr: ['Contribution 1', 'Contribution 2'], en: ['...', '...'] },

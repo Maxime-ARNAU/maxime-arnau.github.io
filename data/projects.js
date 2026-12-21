@@ -11,6 +11,8 @@
      engine     nom du moteur, ex. 'Unreal Engine', 'Unity', 'Godot'
      teamSize   nombre de personnes (1 = solo). Filtre : Solo / 2 à 4 / 5 et +
      thumbnail  image de la mosaïque (format 16:9 conseillé, GIF accepté)
+     preview    (optionnel) aperçu animé joué au survol de la carte :
+                courte vidéo .mp4 sans son (3 à 5 s, conseillé) ou GIF
      banner     image de fond de la bannière (large, ex. 1920×800)
      pitch      { fr, en } — séparez les paragraphes par une ligne vide (\n\n)
      role       { fr: [...], en: [...] } — une ligne par contribution
@@ -28,6 +30,7 @@ window.PROJECTS = [
     engine: 'Unreal Engine',
     teamSize: 4,
     thumbnail: 'assets/projects/exemples/exemple-1.svg',
+    preview: 'assets/projects/exemples/preview-1.svg',
     banner: 'assets/projects/exemples/exemple-1.svg',
     pitch: {
       fr: 'Ceci est un projet d’exemple qui montre la mise en page. Il sera remplacé par vos vrais projets.\n\nUn pitch tient en deux ou trois phrases : le genre, la promesse de jeu et ce qui rend le projet unique.',
@@ -77,6 +80,7 @@ window.PROJECTS = [
     engine: 'Unreal Engine',
     teamSize: 7,
     thumbnail: 'assets/projects/exemples/exemple-3.svg',
+    preview: 'assets/projects/exemples/preview-3.svg',
     banner: 'assets/projects/exemples/exemple-3.svg',
     pitch: {
       fr: 'Projet d’exemple en grande équipe, pour montrer le tag « 5 personnes et + ».',
