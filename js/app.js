@@ -51,7 +51,8 @@
     spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',
     award: '<circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/>',
     briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>',
-    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'
   };
   const icon = name =>
     `<svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[name] || ''}</svg>`;
@@ -712,6 +713,172 @@
   }
 
   /* =========================================================
+     Fil d'Ariane (style GitHub : maxime-arnau / projets / slug)
+     ========================================================= */
+  const breadcrumb = $('#breadcrumb');
+  const HOME_CRUMB = 'maxime-arnau';
+
+  function updateBreadcrumb(parts) {
+    const section = parts[0] || 'home';
+    const crumbs = [{ label: HOME_CRUMB, href: '#/' }];
+    if (section === 'projects') {
+      crumbs.push({ label: t('crumb.projects'), href: '#/projects' });
+      if (parts[1]) {
+        const exists = PROJECTS.some(p => p.slug === parts[1]);
+        crumbs.push({ label: exists ? parts[1] : t('crumb.notFound') });
+      }
+    } else if (section === 'cv') {
+      crumbs.push({ label: t('crumb.cv'), href: '#/cv' });
+    } else if (section !== 'home') {
+      crumbs.push({ label: t('crumb.notFound') });
+    }
+    breadcrumb.innerHTML = crumbs.map((c, i) => {
+      const last = i === crumbs.length - 1;
+      const sep = i > 0 ? '<span class="crumb-sep" aria-hidden="true">/</span>' : '';
+      return last
+        ? `${sep}<span class="crumb crumb-current" aria-current="page">${esc(c.label)}</span>`
+        : `${sep}<a class="crumb" href="${c.href}">${esc(c.label)}</a>`;
+    }).join('');
+  }
+
+  /* =========================================================
+     Recherche de projets (touche / pour l'ouvrir)
+     ========================================================= */
+  const topbar = $('#topbar');
+  const searchEl = $('#search');
+  const searchInput = $('#search-input');
+  const searchList = $('#search-results');
+  const searchToggle = $('#search-toggle');
+  const searchClose = $('#search-close');
+  let searchHits = [];
+  let searchActive = -1;
+
+  // Texte sans accents ni majuscules, pour une recherche tolérante
+  const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const both = v => (v && typeof v === 'object' && !Array.isArray(v) ? Object.values(v) : [v]).flat().join(' ');
+  const searchIndex = PROJECTS.map(p => ({
+    p,
+    title: norm(both(p.title)),
+    text: norm([
+      both(p.title), both(p.pitch), both(p.role), p.engine, p.slug,
+      UI.fr && UI.fr['year.' + p.year], UI.en && UI.en['year.' + p.year],
+      UI.fr && UI.fr['team.' + teamBucket(p.teamSize)], UI.en && UI.en['team.' + teamBucket(p.teamSize)]
+    ].join(' '))
+  }));
+
+  function runSearch(query) {
+    const words = norm(query).split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    return searchIndex
+      .filter(e => words.every(w => e.text.includes(w)))
+      .map(e => ({ p: e.p, score: words.filter(w => e.title.includes(w)).length }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 6)
+      .map(e => e.p);
+  }
+
+  function renderSearch() {
+    const q = searchInput.value.trim();
+    searchHits = runSearch(q);
+    searchActive = searchHits.length ? 0 : -1;
+    if (!q) { closeResults(); return; }
+    searchList.innerHTML = searchHits.length
+      ? searchHits.map((p, i) => `
+          <li role="option" id="search-opt-${i}" class="search-hit" data-slug="${esc(p.slug)}" aria-selected="${i === searchActive}">
+            <span class="search-thumb">${p.thumbnail || p.banner ? `<img src="${esc(p.thumbnail || p.banner)}" alt="">` : ''}</span>
+            <span class="search-text">
+              <strong>${esc(L(p.title))}</strong>
+              <small>${[p.year && t('year.' + p.year), p.engine, p.teamSize && teamSizeLabel(p.teamSize)].filter(Boolean).map(esc).join(' · ')}</small>
+            </span>
+          </li>`).join('')
+      : `<li class="search-empty" role="presentation">${esc(t('search.empty'))}</li>`;
+    searchList.hidden = false;
+    searchInput.setAttribute('aria-expanded', 'true');
+    updateActive();
+  }
+
+  function updateActive() {
+    $$('.search-hit', searchList).forEach((li, i) => li.setAttribute('aria-selected', String(i === searchActive)));
+    if (searchActive >= 0) {
+      searchInput.setAttribute('aria-activedescendant', 'search-opt-' + searchActive);
+      const li = $('#search-opt-' + searchActive);
+      if (li) li.scrollIntoView({ block: 'nearest' });
+    } else {
+      searchInput.removeAttribute('aria-activedescendant');
+    }
+  }
+
+  function closeResults() {
+    searchList.hidden = true;
+    searchInput.setAttribute('aria-expanded', 'false');
+    searchInput.removeAttribute('aria-activedescendant');
+  }
+
+  function openSearch() {
+    topbar.classList.add('search-open');
+    searchInput.focus();
+    searchInput.select();
+  }
+  function closeSearch({ clear = false } = {}) {
+    if (clear) searchInput.value = '';
+    closeResults();
+    topbar.classList.remove('search-open');
+  }
+
+  function goToProject(slug) {
+    closeSearch({ clear: true });
+    searchInput.blur();
+    location.hash = '#/projects/' + encodeURIComponent(slug);
+  }
+
+  searchInput.addEventListener('input', renderSearch);
+  searchInput.addEventListener('focus', () => { if (searchInput.value.trim()) renderSearch(); });
+  searchInput.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (!searchHits.length) return;
+      e.preventDefault();
+      if (searchList.hidden) renderSearch();
+      const dir = e.key === 'ArrowDown' ? 1 : -1;
+      searchActive = (searchActive + dir + searchHits.length) % searchHits.length;
+      updateActive();
+    } else if (e.key === 'Enter') {
+      const hit = searchHits[searchActive] || searchHits[0];
+      if (hit) { e.preventDefault(); goToProject(hit.slug); }
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (searchInput.value) { searchInput.value = ''; closeResults(); }
+      else { closeSearch(); searchInput.blur(); }
+    }
+  });
+  // mousedown : on garde le focus dans le champ pendant le clic sur un résultat
+  searchList.addEventListener('mousedown', e => e.preventDefault());
+  searchList.addEventListener('click', e => {
+    const li = e.target.closest('.search-hit');
+    if (li) goToProject(li.dataset.slug);
+  });
+  searchList.addEventListener('mousemove', e => {
+    const li = e.target.closest('.search-hit');
+    if (!li) return;
+    const i = $$('.search-hit', searchList).indexOf(li);
+    if (i !== searchActive) { searchActive = i; updateActive(); }
+  });
+  searchEl.addEventListener('focusout', e => {
+    if (!searchEl.contains(e.relatedTarget)) closeSearch();
+  });
+  searchToggle.addEventListener('click', openSearch);
+  searchClose.addEventListener('click', () => { closeSearch({ clear: true }); searchToggle.focus(); });
+
+  // Raccourci clavier « / » (comme sur GitHub)
+  document.addEventListener('keydown', e => {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+    const el = document.activeElement;
+    if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+    e.preventDefault();
+    openSearch();
+  });
+
+  /* =========================================================
      Navigation (adresses du type #/projects/mon-projet)
      ========================================================= */
   function parseHash() {
@@ -732,6 +899,7 @@
     else if (section === 'cv') renderCV();
     else renderNotFound();
     enhance(view, { reveal });
+    updateBreadcrumb(parts);
 
     $$('.nav-link[data-route]').forEach(a => {
       if (a.dataset.route === section) a.setAttribute('aria-current', 'page');
@@ -854,6 +1022,13 @@
     langBtn.title = t('lang.switch');
     sidebar.setAttribute('aria-label', t('nav.label'));
     $('#lightbox-close').setAttribute('aria-label', t('lightbox.close'));
+    breadcrumb.setAttribute('aria-label', t('crumb.label'));
+    searchInput.placeholder = t('search.placeholder');
+    searchInput.setAttribute('aria-label', t('search.label'));
+    searchToggle.setAttribute('aria-label', t('search.open'));
+    searchToggle.title = t('search.open');
+    searchClose.setAttribute('aria-label', t('search.close'));
+    if (!searchList.hidden) renderSearch();
     updateThemeBtn();
     updateSidebar();
   }

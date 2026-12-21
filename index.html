@@ -59,8 +59,25 @@
 
     <!-- ===== Contenu ===== -->
     <div class="main">
-      <header class="topbar">
-        <button type="button" class="icon-btn menu-btn" id="menu-btn" aria-controls="sidebar" aria-expanded="false"><span data-icon="menu"></span></button>
+      <header class="topbar" id="topbar">
+        <div class="topbar-left">
+          <button type="button" class="icon-btn menu-btn" id="menu-btn" aria-controls="sidebar" aria-expanded="false"><span data-icon="menu"></span></button>
+          <nav class="breadcrumb" id="breadcrumb"></nav>
+        </div>
+
+        <!-- Recherche de projets (raccourci : touche /) -->
+        <div class="search" id="search">
+          <button type="button" class="icon-btn search-toggle" id="search-toggle"><span data-icon="search"></span></button>
+          <div class="search-box">
+            <span class="search-icon" data-icon="search"></span>
+            <input type="search" id="search-input" autocomplete="off" spellcheck="false"
+                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-results">
+            <kbd class="search-kbd" aria-hidden="true">/</kbd>
+            <button type="button" class="icon-btn search-close" id="search-close"><span data-icon="close"></span></button>
+          </div>
+          <ul class="search-results" id="search-results" role="listbox" hidden></ul>
+        </div>
+
         <div class="topbar-actions">
           <button type="button" class="pill-btn" id="lang-btn"><span data-icon="globe"></span><span id="lang-label">FR</span></button>
           <button type="button" class="icon-btn theme-btn" id="theme-btn"><span data-icon="sun" class="icon-sun"></span><span data-icon="moon" class="icon-moon"></span></button>
