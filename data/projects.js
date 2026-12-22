@@ -23,74 +23,44 @@
    ========================================================= */
 window.PROJECTS = [
   {
-    slug: 'exemple-enigme',
-    example: true,
-    title: { fr: 'Projet exemple — Énigme', en: 'Sample project — Puzzle' },
+    slug: 'garden-crossing',
+    title: { fr: 'Garden Crossing', en: 'Garden Crossing' },
     year: 'y3',
     engine: 'Unreal Engine',
-    teamSize: 4,
-    thumbnail: 'assets/projects/exemples/exemple-1.svg',
-    preview: 'assets/projects/exemples/preview-1.svg',
-    banner: 'assets/projects/exemples/exemple-1.svg',
+    teamSize: 8,
+    thumbnail: 'assets/projects/garden-crossing/jardin.jpg',
+    banner: 'assets/projects/garden-crossing/jardin.jpg',
     pitch: {
-      fr: 'Ceci est un projet d’exemple qui montre la mise en page. Il sera remplacé par vos vrais projets.\n\nUn pitch tient en deux ou trois phrases : le genre, la promesse de jeu et ce qui rend le projet unique.',
-      en: 'This is a sample project showing the layout. It will be replaced by your real projects.\n\nA pitch fits in two or three sentences: the genre, the gameplay promise and what makes the project unique.'
+      fr: 'Garden Crossing est un jeu de plateforme 3D coloré à la troisième personne, mêlant aventure et nostalgie. Jouable seul, sur PC, à la manette comme au clavier-souris.\n\nKoko, un petit scarabée, veut s’emparer du plus beau fruit qu’il ait jamais vu. Mais il s’est blessé l’aile et ne peut plus s’envoler : il doit traverser un jardin parsemé d’obstacles et d’énigmes, en planant, grimpant, rebondissant et poussant des objets.',
+      en: 'Garden Crossing is a colourful third-person 3D platformer mixing adventure and nostalgia. Single-player, on PC, with gamepad or mouse and keyboard.\n\nKoko, a little beetle, wants to grab the most beautiful fruit he has ever seen. But he has hurt his wing and can no longer fly: he must cross a garden full of obstacles and puzzles by gliding, climbing, bouncing and pushing objects.'
     },
     role: {
-      fr: ['Programmation du système d’interaction', 'Création de trois énigmes en Blueprint', 'Débogage et équilibrage'],
-      en: ['Programmed the interaction system', 'Built three puzzles in Blueprint', 'Debugging and balancing']
+      fr: [
+        'Programmation de l’escalade : Koko grimpe sur les surfaces prévues à cet effet',
+        'Programmation de la poussée d’objets, utilisée dans les énigmes',
+        'Intégration des animations du personnage (idle, course, saut, rebond)',
+        'Création des menus : menu principal et menu bonus des objets à collectionner'
+      ],
+      en: [
+        'Programmed climbing: Koko climbs the surfaces designed for it',
+        'Programmed object pushing, used in the puzzles',
+        'Integrated the character animations (idle, run, jump, bounce)',
+        'Built the menus: main menu and bonus menu for collectibles'
+      ]
     },
     media: [
-      { src: 'assets/projects/exemples/exemple-2.svg', alt: { fr: 'Capture d’écran d’exemple', en: 'Sample screenshot' } },
-      { src: 'assets/projects/exemples/exemple-3.svg', alt: { fr: 'Capture d’écran d’exemple', en: 'Sample screenshot' } }
+      { src: 'assets/projects/garden-crossing/poussee.jpg', alt: { fr: 'Koko pousse une pierre dans un passage étroit', en: 'Koko pushing a stone through a narrow passage' } },
+      { src: 'assets/projects/garden-crossing/poussee-prototype.jpg', alt: { fr: 'Premier prototype de la poussée d’objets', en: 'First prototype of object pushing' } },
+      { src: 'assets/projects/garden-crossing/escalade-prototype.jpg', alt: { fr: 'Prototype de l’escalade sur un mur', en: 'Climbing prototype on a wall' } },
+      { src: 'assets/projects/garden-crossing/menu-principal.jpg', alt: { fr: 'Menu principal du jeu', en: 'Main menu' } },
+      { src: 'assets/projects/garden-crossing/koko-livre.jpg', alt: { fr: 'Koko sur un livre, dans la cabane', en: 'Koko standing on a book in the shed' } },
+      { src: 'assets/projects/garden-crossing/camera-planche.jpg', alt: { fr: 'Koko sur une planche en équilibre, au-dessus des cubes de bois', en: 'Koko on a balancing plank above wooden blocks' } },
+      { src: 'assets/projects/garden-crossing/camera-cabane.jpg', alt: { fr: 'Passage en hauteur dans la cabane', en: 'High walkway inside the shed' } },
+      { src: 'assets/projects/garden-crossing/cabane.jpg', alt: { fr: 'L’établi de la cabane', en: 'The shed workbench' } },
+      { src: 'assets/projects/garden-crossing/jardin-allee.jpg', alt: { fr: 'Allée du jardin', en: 'Garden path' } },
+      { src: 'assets/projects/garden-crossing/jardin-bac.jpg', alt: { fr: 'Parcours dans les bacs du jardin', en: 'Route through the garden planters' } },
+      { src: 'assets/projects/garden-crossing/carte.jpg', alt: { fr: 'Vue du dessus de la carte complète', en: 'Top-down view of the full map' } }
     ],
-    links: [
-      { type: 'play', label: { fr: 'Jouer sur itch.io', en: 'Play on itch.io' }, url: 'https://itch.io/' }
-    ]
-  },
-  {
-    slug: 'exemple-game-jam',
-    example: true,
-    title: { fr: 'Projet exemple — Game Jam', en: 'Sample project — Game Jam' },
-    year: 'jam',
-    engine: 'Unity',
-    teamSize: 1,
-    thumbnail: 'assets/projects/exemples/exemple-2.svg',
-    banner: 'assets/projects/exemples/exemple-2.svg',
-    pitch: {
-      fr: 'Projet d’exemple réalisé seul en 48 heures, pour montrer le tag « Solo » et le moteur Unity.',
-      en: 'Sample project made solo in 48 hours, to show the “Solo” tag and the Unity engine.'
-    },
-    role: {
-      fr: ['Game design et programmation en C#', 'Intégration des assets'],
-      en: ['Game design and C# programming', 'Asset integration']
-    },
-    media: [
-      { src: 'assets/projects/exemples/exemple-1.svg', alt: { fr: 'Capture d’écran d’exemple', en: 'Sample screenshot' } }
-    ],
-    links: [
-      { type: 'download', label: { fr: 'Télécharger la build', en: 'Download the build' }, url: 'https://itch.io/' }
-    ]
-  },
-  {
-    slug: 'exemple-projet-equipe',
-    example: true,
-    title: { fr: 'Projet exemple — Équipe', en: 'Sample project — Team' },
-    year: 'y2',
-    engine: 'Unreal Engine',
-    teamSize: 7,
-    thumbnail: 'assets/projects/exemples/exemple-3.svg',
-    preview: 'assets/projects/exemples/preview-3.svg',
-    banner: 'assets/projects/exemples/exemple-3.svg',
-    pitch: {
-      fr: 'Projet d’exemple en grande équipe, pour montrer le tag « 5 personnes et + ».',
-      en: 'Sample project with a large team, to show the “5+ people” tag.'
-    },
-    role: {
-      fr: ['Programmation des contrôles du joueur', 'Système de checkpoints'],
-      en: ['Player controls programming', 'Checkpoint system']
-    },
-    media: [],
     links: []
   }
 ];

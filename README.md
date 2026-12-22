@@ -48,8 +48,8 @@ Site statique (HTML / CSS / JavaScript, sans outil de compilation) hébergé sur
 ```
 
 3. Le projet le plus haut dans la liste s'affiche en premier.
-4. Supprimez les trois projets `example: true` quand vos vrais projets sont en place,
-   ainsi que le dossier `assets/projects/exemples/`.
+4. Les filtres n'affichent que les tags utilisés par au moins un projet :
+   un nouveau moteur ou une nouvelle année apparaît tout seul.
 
 > Astuce : pour les animations, une vidéo `.mp4` courte est bien plus légère qu'un GIF.
 
